@@ -41,6 +41,12 @@ During development, we encountered a known bug in Isaac Sim 5.1.0 where the WebR
 
 ---
 
+
+
+https://github.com/user-attachments/assets/7fe486c1-aa51-4a39-99df-40f08ea8d050
+
+
+
 ## Getting Started
 
 ### 1. Prerequisites
