@@ -1,0 +1,40 @@
+services:
+  isaac:
+    image: ${ISAAC_IMAGE}
+    network_mode: host
+    ipc: host
+    gpus: all
+    environment:
+      ACCEPT_EULA: "Y"
+      PRIVACY_CONSENT: "Y"
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID}
+      RMW_IMPLEMENTATION: ${RMW_IMPLEMENTATION}
+      ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
+    entrypoint: ["/bin/bash", "-lc"]
+    command:
+      - cd /isaac-sim && if [ -f ./runheadless.webrtc.sh ]; then ./runheadless.webrtc.sh; else ./runheadless.sh; fi
+    volumes:
+      - ./sim:/ws/sim:rw
+      - isaac-kit:/isaac-sim/kit/cache
+      - isaac-ov:/root/.cache/ov
+      - isaac-gl:/root/.cache/nvidia/GLCache
+      - isaac-cu:/root/.nv/ComputeCache
+      - isaac-data:/root/.local/share/ov/data
+  ros:
+    build: .
+    network_mode: host
+    ipc: host
+    environment:
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID}
+      RMW_IMPLEMENTATION: ${RMW_IMPLEMENTATION}
+      ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
+    volumes:
+      - .:/ws/src/warehouse_logistics:rw
+    depends_on:
+      - isaac
+volumes:
+  isaac-kit: {}
+  isaac-ov: {}
+  isaac-gl: {}
+  isaac-cu: {}
+  isaac-data: {}

@@ -1,0 +1,92 @@
+# ==========================================
+# Python
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.venv/
+venv/
+
+# ==========================================
+# ROS 2
+# ==========================================
+build/
+install/
+log/
+*.bag
+*.db3
+*.mcap
+
+# ==========================================
+# NVIDIA Isaac Sim / Omniverse
+# ==========================================
+.nvidia-omniverse/
+.ov/
+*.log
+_ov/
+.kit/
+.cache/
+/isaac-sim/
+*.usd.bak
+*.usd~
+# Ignore local output folders (frames/videos)
+output/
+sim_output/
+*.mp4
+*.avi
+*.mov
+# Note: Do NOT ignore .gif or specific demo videos if you store them in /docs or /assets
+
+# ==========================================
+# Docker
+# ==========================================
+.env
+.env.local
+docker-compose.override.yml
+
+# ==========================================
+# VNC / noVNC / X11
+# ==========================================
+.Xauthority
+.vnc/
+*.pid
+*.sock
+.x11vnc/
+
+# ==========================================
+# IDE / Editors
+# ==========================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ==========================================
+# OS generated files
+# ==========================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
