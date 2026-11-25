@@ -6,7 +6,7 @@
 ![Environment](https://img.shields.io/badge/Environment-Warehouse_Logistics-orange)
 ![Visualization](https://img.shields.io/badge/Remote_Visualization-noVNC-purple)
 
-## 📖 Overview
+##  Overview
 This repository contains a fully containerized, reproducible simulation pipeline for autonomous mobile robots (AMRs) operating in warehouse environments. Built on **NVIDIA Isaac Sim 5.1.0** and **ROS 2 Jazzy**, the project features the **Nova Carter** robot navigating a photorealistic digital twin of a logistics warehouse.
 
 Because this project is designed for deployment on remote HPC/GPU clusters (like the IIT workstation), it includes a custom **Headless-to-GUI (noVNC) architecture**. This completely bypasses the standard Isaac Sim WebRTC UDP port restrictions, allowing developers to access the full GUI directly through a web browser on any local machine.
@@ -15,14 +15,14 @@ Because this project is designed for deployment on remote HPC/GPU clusters (like
 
 ---
 
-## 🚧 The Challenge & Solution: WebRTC vs. noVNC
+##  The Challenge & Solution: WebRTC vs. noVNC
 During development, we encountered a known bug in Isaac Sim 5.1.0 where the WebRTC streaming server successfully binds the TCP signaling port (`49100`) but silently fails to open the UDP media port (`47998`). This prevents the Omniverse Streaming Client from connecting.
 
 **The Solution:** We bypassed WebRTC entirely by implementing a virtual framebuffer (`Xvfb`), piping the GUI through `x11vnc`, and serving it over HTTP via `noVNC`. This requires only a standard TCP port (e.g., `6080`), making it 100% compatible with university and corporate firewalls.
 
 ---
 
-## ✨ Key Features
+##  Key Features
 - **Photorealistic Digital Twin:** Dynamic warehouse environment with forklifts and obstacles.
 - **Full ROS 2 Bridge:** Automated OmniGraph setup wiring `/scan`, `/odom`, `/tf`, and `/cmd_vel` directly to the ROS 2 network.
 - **Autonomous SLAM & Navigation:** Ready for real-time mapping and autonomous path planning using the ROS 2 Navigation Stack (Nav2).
@@ -31,7 +31,7 @@ During development, we encountered a known bug in Isaac Sim 5.1.0 where the WebR
 
 ---
 
-## 🛠️ Technology Stack
+##  Technology Stack
 - **Simulation Engine:** NVIDIA Isaac Sim 5.1.0 (Omniverse)
 - **Middleware:** ROS 2 Jazzy (rclpy)
 - **Robot Model:** Nova Carter
@@ -41,7 +41,11 @@ During development, we encountered a known bug in Isaac Sim 5.1.0 where the WebR
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
+
+
+https://github.com/user-attachments/assets/9a9058d0-d8cd-4535-9e38-32660cb6cba0
+
 
 ### 1. Prerequisites
 - Docker and Docker Compose installed on the host machine.
