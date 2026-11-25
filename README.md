@@ -40,12 +40,7 @@ During development, we encountered a known bug in Isaac Sim 5.1.0 where the WebR
 - **Visualization Client:** Foxglove Studio (for ROS 2 topics)
 
 ---
-
-
-
-https://github.com/user-attachments/assets/7fe486c1-aa51-4a39-99df-40f08ea8d050
-
-
+https://github.com/user-attachments/assets/c57f19d0-d1ff-4f4b-8dea-d18ff325fe98
 
 ## Getting Started
 
