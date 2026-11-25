@@ -43,10 +43,6 @@ During development, we encountered a known bug in Isaac Sim 5.1.0 where the WebR
 
 ## Getting Started
 
-
-https://github.com/user-attachments/assets/9a9058d0-d8cd-4535-9e38-32660cb6cba0
-
-
 ### 1. Prerequisites
 - Docker and Docker Compose installed on the host machine.
 - NVIDIA Container Toolkit installed.
