@@ -41,6 +41,30 @@ During development, we encountered a known bug in Isaac Sim 5.1.0 where the WebR
 
 ---
 https://github.com/user-attachments/assets/c57f19d0-d1ff-4f4b-8dea-d18ff325fe98
+---
+
+## Phase 2: ROS 2 Teleoperation & Custom Bridge
+
+To enable real-time control of the Nova Carter in the simulated warehouse, I developed a custom Python bridge running directly inside the Isaac Sim container. This bridge translates ROS 2 velocity commands into USD kinematic transforms.
+
+
+
+https://github.com/user-attachments/assets/ab5e3d5e-4130-43c3-96cb-fe7624cd9ada
+
+
+
+###  Technical Implementation
+- **Custom `rclpy` Bridge:** A background Python node (`carter_brain.py`) subscribes to the standard `/cmd_vel` topic.
+- **Direct USD Manipulation:** Because standard physics wrappers failed in the headless Docker environment, the bridge directly manipulates the robot's `xformOp:translate` and `xformOp:rotateZ` SDF attributes at ~60Hz.
+- **Headless Streaming:** The entire simulation runs in a Docker container, streamed to the browser via `Xvfb` and `noVNC` over pure TCP, bypassing WebRTC/UDP firewall restrictions.
+- **ROS 2 Integration:** Fully integrated with ROS 2 (Domain ID 42), allowing seamless communication with external ROS nodes like `teleop_twist_keyboard`.
+
+###  How to Run Teleop
+1. Start the Isaac Sim container: `docker compose up -d isaac`
+2. Connect via noVNC and load the `teleop_v7.py` script in the Script Editor.
+3. Launch the keyboard controller from the ROS container:
+   ```bash
+   docker compose exec ros /ros_entrypoint.sh bash -c "ros2 run teleop_twist_keyboard teleop_twist_keyboard"
 
 ## Getting Started
 
