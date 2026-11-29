@@ -41,7 +41,7 @@ During development, we encountered a known bug in Isaac Sim 5.1.0 where the WebR
 
 ---
 https://github.com/user-attachments/assets/c57f19d0-d1ff-4f4b-8dea-d18ff325fe98
----
+
 
 ## Phase 2: ROS 2 Teleoperation & Custom Bridge
 
