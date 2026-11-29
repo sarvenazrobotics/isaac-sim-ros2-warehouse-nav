@@ -49,7 +49,4 @@ https://github.com/user-attachments/assets/c57f19d0-d1ff-4f4b-8dea-d18ff325fe98
 - NVIDIA Container Toolkit installed.
 - An NVIDIA GPU with RT Cores (e.g., RTX series or A-series) for RTX rendering.
 
-### 2. Launch the Containers
-Ensure you are in the project root directory:
-```bash
-docker compose up -d
+
