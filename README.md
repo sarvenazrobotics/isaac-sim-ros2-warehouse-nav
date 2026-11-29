@@ -65,6 +65,7 @@ https://github.com/user-attachments/assets/ab5e3d5e-4130-43c3-96cb-fe7624cd9ada
 3. Launch the keyboard controller from the ROS container:
    ```bash
    docker compose exec ros /ros_entrypoint.sh bash -c "ros2 run teleop_twist_keyboard teleop_twist_keyboard"
+4.Use i (forward), , (backward), and j/l (steering) to drive the Nova Carter through the warehouse.
 
 ## Getting Started
 
