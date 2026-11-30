@@ -1,4 +1,4 @@
-# Isaac Sim ROS 2: Autonomous Warehouse Navigation
+#  Isaac Sim ROS 2: Autonomous Warehouse Navigation
 
 ![Isaac Sim Version](https://img.shields.io/badge/Isaac_Sim-5.1.0-blue)
 ![ROS 2 Version](https://img.shields.io/badge/ROS_2-Jazzy-green)
@@ -74,7 +74,7 @@ https://github.com/user-attachments/assets/ab5e3d5e-4130-43c3-96cb-fe7624cd9ada
 - NVIDIA Container Toolkit installed.
 - An NVIDIA GPU with RT Cores (e.g., RTX series or A-series) for RTX rendering.
 
-# SLAM Pipeline — Isaac Sim → ROS 2 → Map
+# Phase 3:SLAM Pipeline — Isaac Sim → ROS 2 → Map
 
 Bridges an Isaac Sim warehouse scene to a ROS 2 SLAM stack (`slam_toolbox` + `nav2_map_server`) and produces a `.pgm`/`.yaml` occupancy grid of the warehouse.
 
@@ -128,6 +128,7 @@ SLAM BRIDGE v17 ACTIVE - sliding collision, wall-clock dt, orient-aware, larger 
 `M` should be in the thousands for a warehouse. If `M < 500`, the grid is dropping walls — see *Troubleshooting* below.
 
 ### 2. Start slam_toolbox (in the ROS 2 container)
+<img width="728" height="314" alt="Slam" src="https://github.com/user-attachments/assets/2fa6b6c1-79bd-4054-b333-1bee12204df0" />
 
 ```bash
 docker compose exec ros /ros_entrypoint.sh bash -c '
