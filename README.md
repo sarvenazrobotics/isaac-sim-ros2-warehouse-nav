@@ -145,6 +145,8 @@ ros2 launch slam_toolbox online_async_launch.py \
 ### 3. Drive the robot
 
 In another terminal:
+<img width="438" height="376" alt="image" src="https://github.com/user-attachments/assets/50978937-7f9f-4e7a-a175-4bdaa0558fd4" />
+
 
 ```bash
 docker compose exec ros /ros_entrypoint.sh bash -c '
