@@ -254,6 +254,293 @@ map ──(slam_toolbox)──▶ odom ──(bridge)──▶ base_link ──(
 Getting the `/map` QoS wrong is the #1 source of "it's not publishing" confusion.
 
 
+# Phase 4 : Autonomous Navigation (Nav2)
+
+Once a map exists (Phase 3), Nav2 drives the robot to any pose on that map.
+The pipeline is:
+
+```
+Isaac Sim  ── /scan, /tf, /odom ──▶  slam_bridge_v17
+                                          │
+                                          ▼
+                               ┌─────────────────────┐
+                               │  map_server + AMCL  │  publishes  map → odom
+                               └─────────────────────┘
+                                          │
+                                          ▼
+                               ┌─────────────────────┐
+                               │   planner_server    │  global path (NavFn)
+                               │  controller_server  │  local traj (DWB)
+                               │     bt_navigator    │  handles NavigateToPose
+                               └─────────────────────┘
+                                          │
+                                   /cmd_vel (via
+                                velocity_smoother +
+                                collision_monitor)
+                                          │
+                                          ▼
+                                   slam_bridge_v17  →  USD prim moves
+```
+
+
+
+https://github.com/user-attachments/assets/3cd3b539-982a-4152-9a33-5ed92f9c7c25
+
+
+
+
+
+
+
+
+
+## Files
+
+| File | Purpose |
+| :--- | :--- |
+| `config/nav2_params.yaml` | All Nav2 parameters (AMCL, planner, controller, costmaps, behaviors, collision monitor, docking placeholder). |
+| `maps/warehouse_map.{pgm,yaml}` | Occupancy grid from Phase 3. |
+| `sim/warehouse_tour.py` | 6–8 waypoint tour using `nav2_simple_commander`. |
+| `sim/go_home.py` | Drives the robot back to `(0, 0)`. |
+
+## Prerequisites
+
+- Isaac Sim running `slam_bridge_v17.py` — **one instance**, `GEN=1`.
+- `ROS_DOMAIN_ID=42` exported in every terminal.
+- `/map` and `map → odom` **must** come from AMCL, not `slam_toolbox`. Stop `slam_toolbox` if it's still running (they fight over `map → odom`).
+
+```bash
+docker compose exec ros /ros_entrypoint.sh bash -c '
+export ROS_DOMAIN_ID=42
+ros2 node list | grep slam             # exactly /slam_bridge_v17
+ros2 topic info /tf | grep "Publisher count"   # must be 1 before Nav2 launches
+'
+```
+
+## Launch
+
+Nav2 Jazzy is split into two launch files. Start them in **two terminals**, in order.
+
+### Terminal 1 — Localization (map_server + AMCL)
+
+```bash
+docker compose exec ros /ros_entrypoint.sh bash -c '
+export ROS_DOMAIN_ID=42
+ros2 launch nav2_bringup localization_launch.py \
+  use_sim_time:=false \
+  map:=/ws/src/warehouse_logistics/maps/warehouse_map.yaml \
+  params_file:=/ws/src/warehouse_logistics/config/nav2_params.yaml
+'
+```
+
+Wait for:
+
+```
+[lifecycle_manager_localization]: Managed nodes are active
+```
+
+### Terminal 2 — Navigation (planner, controller, behaviors)
+
+```bash
+docker compose exec ros /ros_entrypoint.sh bash -c '
+export ROS_DOMAIN_ID=42
+ros2 launch nav2_bringup navigation_launch.py \
+  use_sim_time:=false \
+  params_file:=/ws/src/warehouse_logistics/config/nav2_params.yaml
+'
+```
+
+Wait for:
+
+```
+[lifecycle_manager_navigation]: Managed nodes are active
+```
+
+> **Why two launch files instead of `bringup_launch.py`?**
+> `bringup_launch.py` bundles a `docking_server` that requires real dock plugin config.
+> `navigation_launch.py` also includes it in Jazzy, but our params file supplies a
+> minimal placeholder plugin that activates without affecting navigation.
+
+## Verify the stack is up
+
+```bash
+docker compose exec ros /ros_entrypoint.sh bash -c '
+export ROS_DOMAIN_ID=42
+for n in amcl map_server planner_server controller_server bt_navigator behavior_server smoother_server docking_server; do
+  printf "%-18s " "$n:"; ros2 lifecycle get /$n 2>&1
+done
+'
+```
+
+Every node must be **`active [3]`**. If any is `inactive [2]` or `unconfigured [1]`, that node failed its activate transition — see *Troubleshooting*.
+
+Also confirm the TF chain resolves:
+
+```bash
+docker compose exec ros /ros_entrypoint.sh bash -c '
+export ROS_DOMAIN_ID=42
+timeout 5 ros2 run tf2_ros tf2_echo map base_link 2>&1 | head -8
+'
+```
+
+Expected: a `Translation:` and `Rotation:` pair. The first line may show "Waiting for transform" — that's a 1 s startup race, not a bug.
+
+## Drive the robot
+
+### Send a single goal
+
+```bash
+docker compose exec ros /ros_entrypoint.sh bash -c '
+export ROS_DOMAIN_ID=42
+ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
+  "{pose: {header: {frame_id: map}, pose: {position: {x: 3.0, y: 1.0, z: 0.0}, orientation: {w: 1.0}}}}" \
+  --feedback
+'
+```
+
+Success looks like:
+
+```
+Goal accepted
+feedback:
+  distance_remaining: 3.16 ... 2.8 ... 1.2 ... 0.1
+result:
+  error_code: 0
+status: 4  (SUCCEEDED)
+```
+
+`number_of_recoveries: 0` throughout means the controller never had to
+back up or spin — clean execution. Any recoveries indicate that waypoint
+brushed a wall or the costmap is too tight.
+
+### Run a waypoint tour
+
+```bash
+docker compose exec ros /ros_entrypoint.sh bash -c '
+export ROS_DOMAIN_ID=42
+python3 /ws/src/warehouse_logistics/sim/warehouse_tour.py
+'
+```
+
+Edit the `WAYPOINTS` list at the top of `warehouse_tour.py` to change the route.
+The script prints a route summary (segment lengths, total distance, expected runtime)
+before starting, and aborts on the **first** waypoint that fails — so you know exactly
+which coordinate needs to move.
+
+### Return to origin
+
+```bash
+docker compose exec ros /ros_entrypoint.sh bash -c '
+export ROS_DOMAIN_ID=42
+python3 /ws/src/warehouse_logistics/sim/go_home.py
+'
+```
+
+For an instant reset (e.g. between video takes), teleport the prim directly in the
+Isaac Script Editor instead of navigating:
+
+```python
+import builtins
+b = builtins._slam_node
+with b.lock:
+    b.pos = [0.0, 0.0, b.pos[2]]; b.yaw = 0.0; b.vx = 0.0; b.vyaw = 0.0
+b._apply_transform()
+```
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| :--- | :--- | :--- |
+| `Failed to create global planner. class nav2_navfn_planner/NavfnPlanner ... does not exist` | Jazzy requires `::` plugin separator, not `/` | All `plugin:` lines in `nav2_params.yaml` must use `nav2_navfn_planner::NavfnPlanner`, `nav2_behaviors::Spin`, etc. |
+| `Timed out waiting for transform from base_link to map` | AMCL hasn't published `map → odom` yet (or you only launched `navigation_launch.py`) | Start `localization_launch.py` **first**. Confirm `amcl` is `active [3]`. |
+| `Charging dock plugins not given!` | `navigation_launch.py` includes `docking_server` | Add the `docking_server:` block from `nav2_params.yaml` (see *Required docking config* below). |
+| YAML parser error: `expected <block end>, but found '<block mapping start>'` | Duplicate top-level key, or a leading space on a top-level key | `python3 -c "import yaml; yaml.safe_load(open('config/nav2_params.yaml'))"` — the error names the line. |
+| Robot jitters / oscillates | AMCL updates too often on a fuzzy SLAM map, or DWB critics too aggressive | Set `amcl.update_min_d: 0.25`, `update_min_a: 0.5`, `resample_interval: 2`. Set `FollowPath.sim_time: 1.2`, `Oscillation.scale: 0.5`. |
+| `/cmd_vel` alternates between target and 0 | Two publishers on `/cmd_vel` (velocity_smoother + collision_monitor not chained correctly) | `ros2 topic info /cmd_vel --verbose` — must show **one** publisher (collision_monitor). |
+| Waypoint fails with `HINT: shrink this waypoint` | Coordinate is inside unknown/occupied map cells | Move that waypoint 30–50 % toward `(0, 0)` and re-run. |
+| Robot snaps to `+x` on first tick | USD prim uses `xformOp:orient`, bridge writes `xformOp:rotateZ` | `slam_bridge_v17.py` handles this via `_apply_transform()`; if using an older bridge, upgrade. |
+
+## Required configuration notes (Jazzy)
+
+### `use_sim_time: false` everywhere
+
+The bridge publishes **wall-clock** timestamps via `time.time()`, not `/clock`.
+Setting `use_sim_time: true` on any Nav2 node breaks TF lookups with
+"extrapolation into the past/future".
+
+### Plugin separator is `::` in Jazzy
+
+```
+nav2_navfn_planner::NavfnPlanner       (not nav2_navfn_planner/NavfnPlanner)
+nav2_behaviors::Spin                   (not nav2_behaviors/Spin)
+nav2_behaviors::BackUp
+nav2_behaviors::Wait
+```
+
+The `/` form was deprecated in Humble and removed in Iron/Jazzy — any plugin string
+using `/` fails at `configure`.
+
+### `transform_tolerance: 2.0` in AMCL
+
+The bridge's `/tf` publishes at ~20 Hz with sub-100 ms jitter. AMCL's default
+`transform_tolerance: 1.0` occasionally rejects scans. `2.0` gives enough slack.
+
+### Required docking config
+
+`navigation_launch.py` launches `docking_server`, which requires `dock_plugins`
+and at least one `docks` entry even if you never use docking:
+
+```yaml
+docking_server:
+  ros__parameters:
+    use_sim_time: false
+    controller_frequency: 50.0
+    dock_plugins: ["my_dock_plugin"]
+    my_dock_plugin:
+      plugin: "opennav_docking::SimpleChargingDock"
+      use_battery_status: false
+      dock_direction: "forward"
+      rotate_to_dock: false
+      staging_yaw_offset: 0.0
+    docks: ["my_dock"]
+    my_dock:
+      type: "my_dock_plugin"
+      frame: "map"
+      pose: [0.0, 0.0, 0.0]
+```
+
+## Architecture
+
+### Frame tree at runtime
+
+```
+map  ──(AMCL)──▶  odom  ──(bridge)──▶  base_link  ──(bridge static)──▶  laser_frame
+```
+
+- `map → odom` published by **AMCL** (only after localization converges).
+- `odom → base_link` published by **`slam_bridge_v17`** at 20 Hz.
+- `base_link → laser_frame` published by **`slam_bridge_v17`** as `/tf_static` (latched).
+
+### Velocity chain
+
+```
+controller_server  →  /cmd_vel_nav
+velocity_smoother  →  /cmd_vel_smoothed
+collision_monitor  →  /cmd_vel              ← bridge subscribes here
+```
+
+Verify with:
+
+```bash
+ros2 node info /controller_server  | grep -A1 "cmd_vel"
+ros2 node info /velocity_smoother  | grep -A1 "cmd_vel"
+ros2 node info /collision_monitor  | grep -A1 "cmd_vel"
+```
+
+If `/cmd_vel` has more than one publisher, some node is bypassing the chain — check
+`velocity_smoother` and `collision_monitor` `ros__parameters` for topic overrides.
+
+
 
 
 
